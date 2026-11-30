@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful art-room, encouraging, quick to read for teens
+   IDEA: a sculptor's build card — answer questions, get a blueprint to sculpt from
+   PICTURE: a squishy clay monster drawn from the answers, revealed at the end
+   COLOUR and TYPE: grape purple ground, tangerine + bubblegum accents, white cards; Fredoka + Nunito
+   LAYOUT: one centred card column; result = monster beside checklist, stacking on phones */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f0e6ff,#1d1030);--bg2:light-dark(#e2d1fb,#2a1845);
+  --card:light-dark(#ffffff,#2f1d4a);--ink:light-dark(#24123a,#f6efff);--soft:light-dark(#6a5785,#c9b8e4);
+  --grape:#6b2fb3;--tang:#ff7a2f;--pink:#ff4f9a;--line:light-dark(#e4d8f5,#45305f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.btn,.qnum{font-family:Fredoka,Nunito,sans-serif}
+header{background:var(--grape);color:#fff;padding:22px max(5vw,16px) 54px;position:relative;overflow:hidden}
+header h1{margin:0;font-size:clamp(30px,6vw,48px);line-height:1.05;font-weight:700;text-wrap:balance}
+header p{margin:6px 0 0;opacity:.9;max-width:60ch}
+.blobs{position:absolute;inset:0;pointer-events:none}
+main{max-width:860px;margin:-34px auto 40px;padding:0 max(4vw,14px);position:relative}
+.card{background:var(--card);border-radius:28px;padding:clamp(22px,4vw,40px);box-shadow:0 6px 0 var(--bg2),0 18px 40px rgba(40,10,80,.18)}
+.hide{display:none!important}
+label.f{display:block;font-weight:800;margin-bottom:6px}
+input[type=text]{width:100%;font:inherit;font-size:18px;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+input[type=text]:focus-visible,.btn:focus-visible,.chk input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.btn{font-size:20px;font-weight:600;border:0;border-radius:999px;padding:12px 28px;min-height:48px;cursor:pointer;color:#fff;background:var(--tang);box-shadow:0 4px 0 #c9501a;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c9501a}
+.btn.ghost{background:transparent;color:var(--soft);box-shadow:none;font-size:17px;padding:10px 16px}
+.btn.pink{background:var(--pink);box-shadow:0 4px 0 #c22d72}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.bar{height:14px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-bottom:22px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--tang),var(--pink));border-radius:99px;transition:width .3s}
+.qnum{color:var(--soft);font-weight:600;font-size:16px}
+.q{font-size:clamp(26px,4.4vw,38px);line-height:1.12;margin:6px 0 26px;text-wrap:balance}
+.yn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.yn .btn{font-size:26px;padding:18px;min-height:72px}
+.yn .no{background:var(--grape);box-shadow:0 4px 0 #3e1673}
+.hint{color:var(--soft);font-size:14px;margin-top:14px}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+.stage{background:var(--bg2);border-radius:24px;aspect-ratio:1/1.05;display:grid;place-items:center;padding:8px}
+.stage svg{width:100%;height:100%}
+.res h2{font-size:clamp(28px,4.4vw,40px);line-height:1.05;margin:0 0 4px;text-wrap:balance}
+.note{color:var(--soft);font-size:14px;margin:8px 4px 0}
+ul.list{list-style:none;margin:16px 0 0;padding:0}
+ul.list li{border-top:2px dashed var(--line);padding:10px 0}
+.chk{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.chk input{width:24px;height:24px;margin-top:3px;accent-color:var(--tang);flex:none}
+.chk b{font-family:Fredoka,sans-serif;font-weight:600;font-size:19px}
+.chk span{display:block;color:var(--soft);font-size:15px}
+.chk input:checked~div b{text-decoration:line-through;opacity:.6}
+.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.teach{position:absolute;top:18px;right:max(5vw,16px);z-index:1;background:#fff;color:var(--grape);box-shadow:0 3px 0 #3e1673;font-size:16px;padding:8px 18px;min-height:44px}
+.res.solo{grid-template-columns:minmax(0,1fr)}
+.eq{border:2px solid var(--line);border-radius:20px;padding:16px;margin-top:16px}
+.eqh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.eqh h3{margin:0;font-size:20px;flex:1}
+.mini{font:600 15px Fredoka,sans-serif;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;min-width:44px;min-height:44px;cursor:pointer}
+.mini:hover{border-color:var(--tang)}.mini.del{color:#d23a3a}
+.eq input[type=text],.eq select{font-size:16px;padding:9px 12px;border-radius:12px;margin-bottom:8px}
+.eq select{width:100%;font:inherit;font-size:16px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.eq small{display:block;font-weight:800;font-size:13px;color:var(--soft);margin-bottom:3px}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.side{border-radius:14px;padding:12px;background:var(--bg)}
+.side h4{margin:0 0 8px;font:600 17px Fredoka,sans-serif}
+.side.y h4{color:var(--tang)}.side.n h4{color:var(--grape)}
+:root[data-theme=dark] .side.n h4{color:#c9a4ff}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.turnin{margin-top:18px;background:var(--bg);border-radius:18px;padding:16px 18px}
+.turnin h3{margin:0 0 6px;font-size:20px}.turnin ol{margin:0;padding-inline-start:22px}.turnin li{margin:4px 0}
+.status{font-weight:700;color:var(--grape);min-height:1.5em}
+.sticky{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;border-top:2px solid var(--line);margin-top:18px}
+@media(max-width:640px){.sides{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.bar i{transition:none}}
+@media(max-width:640px){.res{grid-template-columns:minmax(0,1fr)}.stage{max-width:360px;margin:0 auto;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="blobs" viewBox="0 0 800 160" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <circle cx="720" cy="40" r="70" fill="#ff7a2f" opacity=".35"/><circle cx="640" cy="140" r="46" fill="#ff4f9a" opacity=".35"/><circle cx="780" cy="150" r="30" fill="#ffd23f" opacity=".4"/>
+  </svg>
+  <h1>Monster Quiz</h1>
+  <p>Answer yes or no. Every answer decides one part of your clay monster.</p>
+</header>
+<main>
+  <section class="card" id="start">
+    <h2 style="margin-top:0;font-size:30px;line-height:1.1">Who's sculpting?</h2>
+    <label class="f" for="name">Your name</label>
+    <input type="text" id="name" autocomplete="given-name" placeholder="First and last name">
+    <p class="hint">Go with your gut. No answer is wrong, and your monster stays a surprise until the end.</p>
+    <div class="row"><button class="btn" id="go">Let's build</button></div>
+  </section>
+
+  <section class="card hide" id="quiz">
+    <div class="bar"><i id="prog"></i></div>
+    <div class="qnum" id="qnum"></div>
+    <h2 class="q" id="qtext"></h2>
+    <div class="yn">
+      <button class="btn yes" id="yes">Yes</button>
+      <button class="btn no" id="no">No</button>
+    </div>
+    <div class="row" style="justify-content:space-between"><button class="btn ghost" id="back">← Back</button><span class="hint" style="margin:0" id="keys">Keyboard: Y or N</span></div>
+  </section>
+
+  <section class="card hide" id="result">
+    <div class="res">
+      <div>
+        <div class="stage pop" id="stage"></div>
+        <p class="note">This drawing is just one way it could look. The checklist is required, but you design how it looks.</p>
+      </div>
+      <div>
+        <h2 id="rtitle"></h2>
+        <p style="margin:0;color:var(--soft)">Your monster must have:</p>
+        <ul class="list" id="list"></ul>
+        <div class="row">
+          <button class="btn pink" id="copy">Copy my answers</button>
+        </div>
+        <p class="status" id="copied" aria-live="polite" style="margin:10px 0 0"></p>
+        <p class="hint" style="margin:4px 0 0">Paste your answers into the assignment in Google Classroom.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+/* ===== EDIT QUESTIONS HERE =====
+   Each question sets one trait. "yes" and "no" are what the student must sculpt. */
+const DEFAULTS = [
+  {"a": "Fly", "b": "Teleport", "flip": false, "key": "wings", "no": {"d": "Your monster stays on the ground.", "t": "No wings", "tip": "Put that energy into a strong base so it stands up."}, "q": "Would you rather fly or teleport?", "yes": {"d": "Two wings, any style: bat, bird, bug or dragon.", "t": "Wings", "tip": "Pinch wings flat, then score and slip where they join the back."}},
+  {"a": "", "b": "", "flip": false, "key": "mouth", "no": {"d": "Lips sealed: a smirk, frown or flat line.", "t": "Mouth closed", "tip": "Press the line in with a needle tool and soften it with a damp finger."}, "q": "Do you talk a lot in class?", "yes": {"d": "Mid-roar, mid-laugh or mid-yell.", "t": "Mouth wide open", "tip": "Carve the opening out with a loop tool, then smooth the inside edge."}},
+  {"a": "", "b": "", "flip": false, "key": "eyes", "no": {"d": "One big cyclops eye.", "t": "One eye", "tip": "Make it big. Add an eyelid coil to give it an expression."}, "q": "Do you stay up late at night?", "yes": {"d": "more than one eye, placed anywhere you want.", "t": "More than one eye", "tip": "Roll balls of clay the same size and press them into shallow sockets."}},
+  {"a": "", "b": "", "flip": false, "key": "horns", "no": {"d": "Two antennae with something on the tips.", "t": "Antennae", "tip": "Thin clay snaps. Keep antennae short and thick, or let them lie against the head."}, "q": "Do you like spicy food?", "yes": {"d": "At least two horns: curly, pointy or broken.", "t": "Horns", "tip": "Roll a cone, curve it, score and slip it on. Add a coil around the base."}},
+  {"a": "", "b": "", "flip": false, "key": "fangs", "no": {"d": "Square silly teeth", "t": "Goofy buck teeth", "tip": "Make it bigger than you think. Small details disappear when you glaze."}, "q": "Do you like scary movies?", "yes": {"d": "At least two pointy fangs that show.", "t": "Sharp fangs", "tip": "Attach fangs to the lip or gum, not the very edge, so they don't chip."}},
+  {"a": "Summer", "b": "Winter", "flip": false, "key": "warm", "no": {"d": "Mostly blues, greens and purples.", "t": "Cool colors", "tip": "Plan your glaze or paint: one main cool color plus one accent."}, "q": "Do you like summer or winter more?", "yes": {"d": "Mostly reds, oranges and yellows.", "t": "Warm colors", "tip": "Plan your glaze or paint: one main warm color plus one accent."}}
+];
+
+const PARTS={none:'Checklist only (not drawn)',wings:'Wings / no wings',mouth:'Mouth open / closed',eyes:'Three eyes / one eye',horns:'Horns / antennae',tail:'Tail / no tail',legs:'Four legs / two legs',arms:'Four arms / two arms',scales:'Scales / fur',spikes:'Spikes / smooth',fangs:'Fangs / buck tooth',warm:'Warm / cool colors',tall:'Tall / round body'};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const $=id=>document.getElementById(id);
+let QUESTIONS=clone(DEFAULTS), showDrawing=true, active=QUESTIONS, i=0, ans=[], who='', db=null, isOwner=false, ver=0;
+
+function show(id){for(const s of ['start','quiz','result'])$(s).classList.toggle('hide',s!==id)}
+function ask(){
+  const Q=active[i];
+  $('qnum').textContent=`Question ${i+1} of ${active.length}`;
+  $('qtext').textContent=Q.q;
+  $('prog').style.width=(i/active.length*100)+'%';
+  $('back').style.visibility=i?'visible':'hidden';
+  $('yes').textContent=Q.a||'Yes';$('no').textContent=Q.b||'No';
+  $('keys').textContent=(Q.a||Q.b)?'Keyboard: Y = left, N = right':'Keyboard: Y or N';
+}
+function answer(v){ans[i]=v;i++; if(i<active.length)ask(); else finish();}
+
+function traits(){const t={warm:true};active.forEach((Q,k)=>{if(Q.key&&Q.key!=='none')t[Q.key]=Q.flip?!ans[k]:ans[k]});return t}
+
+function draw(t){
+  const cx=150,cy=175,rx=t.tall?62:88,ry=t.tall?100:74;
+  const C=t.warm?{b:'#ff8a3d',d:'#c9521a',l:'#ffc07a',a:'#ffd23f'}:{b:'#4f9cff',d:'#2a56c4',l:'#a9d2ff',a:'#b98cff'};
+  const pt=(deg,o=0)=>[cx+(rx+o)*Math.cos(deg*Math.PI/180),cy+(ry+o)*Math.sin(deg*Math.PI/180)];
+  const mirror=s=>s+`<g transform="translate(300,0) scale(-1,1)">${s}</g>`;
+  let s='',back='',front='';
+  const legY=cy+ry-14;
+  // wings
+  if(t.wings) back+=mirror(`<path d="M${cx-rx*.4} ${cy-25} Q${cx-rx-80} ${cy-120} ${cx-rx-62} ${cy+5} Q${cx-rx-40} ${cy-18} ${cx-rx-26} ${cy+12} Q${cx-rx-12} ${cy-8} ${cx-rx*.4} ${cy+10}Z" fill="${C.a}" stroke="${C.d}" stroke-width="3" stroke-linejoin="round"/>`);
+  // tail
+  if(t.tail) back+=`<path d="M${cx+rx*.6} ${cy+ry*.6} Q${cx+rx+60} ${cy+ry+10} ${cx+rx+38} ${cy+5}" fill="none" stroke="${C.d}" stroke-width="16" stroke-linecap="round"/><path d="M${cx+rx+38} ${cy+5} l-14 -6 l16 -18 l8 22z" fill="${C.a}"/>`;
+  // spikes
+  if(t.spikes) for(const a of [-160,-140,-90,-40,-20]){const [x1,y1]=pt(a-8),[x2,y2]=pt(a+8),[tx,ty]=pt(a,26);back+=`<path d="M${x1} ${y1} L${tx} ${ty} L${x2} ${y2}Z" fill="${C.a}" stroke="${C.d}" stroke-width="2.5" stroke-linejoin="round"/>`}
+  // legs
+  const legX=t.legs?[-.85,-.3,.3,.85]:[-.42,.42], lw=t.legs?18:24;
+  for(const f of legX){const x=cx+rx*f;back+=`<rect x="${x-lw/2}" y="${legY-(t.legs&&Math.abs(f)>.5?20:0)}" width="${lw}" height="${t.legs&&Math.abs(f)>.5?64:44}" rx="9" fill="${C.d}"/><ellipse cx="${x}" cy="${legY+44}" rx="${lw*.8}" ry="8" fill="${C.d}"/>`}
+  // arms
+  const arm=dy=>`<path d="M${cx-rx+10} ${cy+dy} q-38 8 -44 42" fill="none" stroke="${C.d}" stroke-width="13" stroke-linecap="round"/><circle cx="${cx-rx-34}" cy="${cy+dy+44}" r="10" fill="${C.d}"/>`;
+  back+=mirror(arm(-5)+(t.arms?arm(32):''));
+  // horns / antennae
+  if(t.horns){const [x,y]=pt(-122);front+=mirror(`<path d="M${x-12} ${y+8} Q${x-24} ${y-30} ${x-8} ${y-52} Q${x-2} ${y-22} ${x+12} ${y+4}Z" fill="#fff1d1" stroke="${C.d}" stroke-width="2.5" stroke-linejoin="round"/>`)}
+  else{const [x,y]=pt(-108);front+=mirror(`<path d="M${x} ${y+4} Q${x-6} ${y-30} ${x-20} ${y-48}" fill="none" stroke="${C.d}" stroke-width="5" stroke-linecap="round"/><circle cx="${x-20}" cy="${y-50}" r="9" fill="${C.a}" stroke="${C.d}" stroke-width="2.5"/>`)}
+  // body
+  s+=`<defs><radialGradient id="g" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="${C.l}"/><stop offset=".55" stop-color="${C.b}"/><stop offset="1" stop-color="${C.d}"/></radialGradient><clipPath id="cl"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs>`;
+  s+=`<ellipse cx="${cx}" cy="${legY+56}" rx="${rx+30}" ry="10" fill="#000" opacity=".12"/>`;
+  s+=back+`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#g)" stroke="${C.d}" stroke-width="3"/>`;
+  // texture
+  let tex='';let r=0;
+  for(let y=cy-ry+10;y<cy+ry;y+=15,r++)for(let x=cx-rx+(r%2?8:0);x<cx+rx;x+=16){
+    if(((x-cx)/rx)**2+((y-cy)/ry)**2>.82)continue;
+    if(y>cy-ry*.8&&y<cy+ry*.48&&Math.abs(x-cx)<50)continue;
+    tex+=t.scales?`<path d="M${x-6} ${y} q6 7 12 0" fill="none" stroke="${C.d}" stroke-width="2" opacity=".55"/>`:`<path d="M${x} ${y} l-3 8 M${x+4} ${y+1} l-2 7" stroke="${C.d}" stroke-width="2" stroke-linecap="round" opacity=".5"/>`;
+  }
+  s+=`<g clip-path="url(#cl)">${tex}</g>`;
+  // eyes
+  const eye=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${C.d}" stroke-width="2.5"/><circle cx="${x+r*.15}" cy="${y+r*.12}" r="${r*.5}" fill="#24123a"/><circle cx="${x+r*.32}" cy="${y-r*.12}" r="${r*.16}" fill="#fff"/>`;
+  const ey=cy-ry*.42;
+  s+=t.eyes?eye(cx-27,ey,15)+eye(cx+27,ey,15)+eye(cx,ey-30,12):eye(cx,ey,25);
+  // mouth + teeth
+  const m=cy+ry*.2;
+  if(t.mouth){
+    s+=`<path d="M${cx-36} ${m} Q${cx} ${m+50} ${cx+36} ${m}Z" fill="#2a0f2f"/><ellipse cx="${cx}" cy="${m+26}" rx="14" ry="7" fill="#ff6fa8"/>`;
+    s+=t.fangs?`<path d="M${cx-24} ${m} l6 16 l6 -16Z M${cx+12} ${m} l6 16 l6 -16Z" fill="#fff"/>`:`<rect x="${cx-9}" y="${m-1}" width="18" height="17" rx="3" fill="#fff" stroke="#2a0f2f" stroke-width="1.5"/>`;
+  }else{
+    s+=`<path d="M${cx-30} ${m} Q${cx} ${m+14} ${cx+30} ${m}" fill="none" stroke="#2a0f2f" stroke-width="5" stroke-linecap="round"/>`;
+    s+=t.fangs?`<path d="M${cx-20} ${m+5} l5 14 l5 -13Z M${cx+10} ${m+5} l5 13 l5 -14Z" fill="#fff" stroke="#2a0f2f" stroke-width="1.5" stroke-linejoin="round"/>`:`<rect x="${cx-8}" y="${m+6}" width="16" height="15" rx="3" fill="#fff" stroke="#2a0f2f" stroke-width="1.5"/>`;
+  }
+  s+=front;
+  return `<svg viewBox="-10 0 320 330" role="img" aria-label="Drawing of your monster">${s}</svg>`;
+}
+
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function finish(){
+  $('prog').style.width='100%';
+  const t=traits();
+  $('stage').innerHTML=draw(t);
+  $('stage').classList.remove('pop');void $('stage').offsetWidth;$('stage').classList.add('pop');
+  $('rtitle').textContent=who?`${who}'s monster`:'Your monster';
+  $('stage').parentElement.classList.toggle('hide',!showDrawing);
+  $('stage').closest('.res').classList.toggle('solo',!showDrawing);
+  $('list').innerHTML=active.map((Q,k)=>{const o=ans[k]?Q.yes:Q.no;return `<li><label class="chk"><input type="checkbox"><div><b>${esc(o.t)}</b><span>${esc(o.d)} <em>Tip: ${esc(o.tip)}</em></span></div></label></li>`}).join('');
+  $('copied').textContent='';
+  show('result');
+}
+
+$('go').addEventListener('click',()=>{if(!QUESTIONS.length)return;who=$('name').value.trim();active=QUESTIONS;i=0;ans=[];ask();show('quiz');$('yes').focus()});
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
+$('yes').addEventListener('click',()=>answer(true));
+$('no').addEventListener('click',()=>answer(false));
+$('back').addEventListener('click',()=>{if(i>0){i--;ask()}});
+document.addEventListener('keydown',e=>{
+  if($('quiz').classList.contains('hide'))return;
+  const k=e.key.toLowerCase();if(k==='y')answer(true);else if(k==='n')answer(false);
+});
+function listText(){
+  const d=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  return `MONSTER CHECKLIST: ${who||'(no name)'} (${d})\n`+active.map((Q,k)=>{const o=ans[k]?Q.yes:Q.no;return `- ${o.t}${o.d?': '+o.d:''}`}).join('\n');
+}
+async function copyList(okMsg){
+  try{await navigator.clipboard.writeText(listText());$('copied').textContent=okMsg}
+  catch(e){$('copied').textContent='Copy didn\'t work here. Take a screenshot of this page and attach it instead.'}
+}
+$('copy').addEventListener('click',()=>copyList('Copied! Now paste it into the assignment in Google Classroom.'));
+
+}
+</script>
+</body>
+</html>
